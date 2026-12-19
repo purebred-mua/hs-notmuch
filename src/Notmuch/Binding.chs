@@ -44,7 +44,7 @@ import Notmuch.Util
 
 import Foreign
   ( ForeignPtr, Ptr, castForeignPtr
-  , alloca, newForeignPtr, nullFunPtr, nullPtr, peek
+  , alloca, finalizeForeignPtr, newForeignPtr, nullFunPtr, nullPtr, peek
   , touchForeignPtr
   )
 import Foreign.C
@@ -237,6 +237,14 @@ database_open s =
     ))
   >>= throwOr upgrade
 
+-- | Close a database immediately.
+--
+-- This is idempotent, but the database and objects derived from it must
+-- not be used after closing it.
+database_close :: MonadIO m => Database a -> m ()
+database_close (Database (DatabaseHandle fp)) =
+  liftIO $ finalizeForeignPtr fp
+
 -- notmuch_status_t notmuch_database_compact(path, backup_path, status_cb, closure)
 
 database_get_path :: Database a -> IO FilePath
@@ -382,6 +390,10 @@ query_create db@(Database (DatabaseHandle dfp)) s = withCString s $ \s' ->
     {#call unsafe notmuch_query_create #} db' s'
       >>= detachPtr
       >>= fmap (Query dfp . QueryHandle) . newForeignPtr notmuch_query_destroy
+
+query_close :: MonadIO m => Query a -> m ()
+query_close (Query _ (QueryHandle fp)) =
+  liftIO $ finalizeForeignPtr fp
 
 query_get_query_string :: Query a -> IO String
 query_get_query_string ptr =
@@ -679,6 +691,14 @@ threadsToList dfp qfp = lazyPtrToList
   {#call unsafe threads_get #}
   {#call unsafe threads_move_to_next #}
   (fmap (Thread dfp qfp . ThreadHandle) . newForeignPtr notmuch_thread_destroy <=< detachPtr)
+
+thread_close :: MonadIO m => Thread a -> m ()
+thread_close (Thread _ _ (ThreadHandle fp)) =
+  liftIO $ finalizeForeignPtr fp
+
+message_close :: MonadIO m => Message n a -> m ()
+message_close (Message _ (MessageHandle fp)) =
+  liftIO $ finalizeForeignPtr fp
 
 messagesToList :: [ForeignPtr ()] -> Messages -> IO [Message 0 mode]
 messagesToList owners = lazyPtrToList

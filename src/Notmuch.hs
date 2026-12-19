@@ -70,6 +70,7 @@ module Notmuch
   -- * Opening a database
     databaseOpen
   , databaseOpenReadOnly
+  , databaseClose
   , databasePath
   , databaseVersion
   , databaseRevision
@@ -85,6 +86,7 @@ module Notmuch
   , Sort(..)
   , query
   , querySetSort
+  , queryClose
   , queryCountMessages
   , queryCountThreads
 
@@ -94,6 +96,7 @@ module Notmuch
   -- * Working with threads
   , HasThread(..)
   , Thread
+  , threadClose
   , threadToplevelMessages
   , threadNewestDate
   , threadSubject
@@ -114,6 +117,7 @@ module Notmuch
   , findMessage
   , HasMessages(..)
   , Message
+  , messageClose
   -- ** Headers
   , MessageId
   , messageId
@@ -239,6 +243,35 @@ databaseOpenReadOnly
   :: (AsNotmuchError e, MonadError e m, MonadIO m)
    => FilePath -> m (Database RO)
 databaseOpenReadOnly = database_open
+
+-- | Close a database and free its resources immediately.
+--
+-- Calling this operation more than once is safe.  Neither the database
+-- nor any query, thread, or message derived from it may be used
+-- afterwards.
+databaseClose :: MonadIO m => Database a -> m ()
+databaseClose = database_close
+
+-- | Close a query and free its iterator resources immediately.
+--
+-- Calling this operation more than once is safe.  The query and any
+-- threads derived from it must not be used afterwards.
+queryClose :: MonadIO m => Query a -> m ()
+queryClose = query_close
+
+-- | Close a thread and free its native resources immediately.
+--
+-- Calling this operation more than once is safe.  The thread and any
+-- derived messages from it must not be used afterwards.
+threadClose :: MonadIO m => Thread a -> m ()
+threadClose = thread_close
+
+-- | Close a message and free its native resources immediately.
+--
+-- Calling this operation more than once is safe.  The message must not
+-- be used afterwards.
+messageClose :: MonadIO m => Message n a -> m ()
+messageClose = message_close
 
 -- | Database format version of the given database.
 databaseVersion :: MonadIO m => Database a -> m Int
