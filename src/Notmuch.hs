@@ -82,7 +82,9 @@ module Notmuch
 
   -- * Querying the database
   , Query
+  , Sort(..)
   , query
+  , querySetSort
   , queryCountMessages
   , queryCountThreads
 
@@ -264,6 +266,12 @@ findMessage = database_find_message
 --
 query :: (MonadIO m) => Database a -> SearchTerm -> m (Query a)
 query db = liftIO . query_create db . show
+
+-- | Set the result ordering for subsequent searches using this query.
+--
+-- This must be called before 'threads' or 'messages' executes the query.
+querySetSort :: MonadIO m => Sort -> Query a -> m ()
+querySetSort order q = liftIO $ query_set_sort q order
 
 -- | Count the number of messages matching a query.
 --
