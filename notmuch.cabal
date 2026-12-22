@@ -1,6 +1,6 @@
 cabal-version:       2.2
 name:                notmuch
-version:             0.3.2
+version:             0.3.3
 synopsis:            Haskell binding to Notmuch, the mail indexer
 description:
   Binding to the notmuch mail indexer, providing a hopefully
