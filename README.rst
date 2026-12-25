@@ -4,6 +4,6 @@ somewhat typesafe way to search your email.
 Requirements:
 
 - GHC 8.8 or higher
-- notmuch v0.31 or higher
+- notmuch v0.35 or higher
 
 Contributions are welcome.
